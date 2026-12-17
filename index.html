@@ -240,6 +240,10 @@
     footer .wrap { flex-direction: column; justify-content: center; gap: 10px; height: auto; padding: 28px 0; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+  .qr { position: fixed; right: 24px; bottom: 24px; z-index: 30; width: 172px; padding: 12px 12px 10px; border-radius: 16px; background: #fff; color: #09090B; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .qr img { display: block; width: 148px; height: 148px; image-rendering: pixelated; }
+  .qr b { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; } .qr span { display: block; font-size: 11px; color: #52525B; }
+  @media (max-width: 860px) { .qr { display: none; } }
 </style>
 </head>
 <body>
@@ -424,6 +428,8 @@
     <div class="fl"><a href="https://github.com/tommypurcell/HoldTalk">GitHub</a><a href="https://github.com/tommypurcell/HoldTalk/blob/main/docs/guide.md">Guide</a><a href="https://github.com/tommypurcell/HoldTalk/blob/main/LICENSE">MIT license</a></div>
   </div>
 </footer>
+
+<a class="qr" href="https://github.com/tommypurcell/HoldTalk"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUoAAAFKAQAAAABTUiuoAAACoElEQVR4nO1bQY7bMAwcygL2aAN5QJ8i/2CftNifWU/JAwrYxwA2WAwlb5Ke0gKthTV5EGSJB4IjkiMqEcWLksOrmoCrBncW/LhgkSojNg7AvhAfZvDjgiaOS6cmZfY5cLnnwgwg6T5DE7a+KOE7q0qJHkbZxwzotPDThGtjS7aeWTX+vpCFY/9TNL+v/8GA4Kr4S2d1qpMlwauF2jOUwf2Kgw9htHGn8RsDK67I7wpJ88UqGHFztJrxwFZ4n8UW0gzIh8UWJdvW0Iyt51aNNXpMLIT6FchDB7XhnxsQXBV/4qxlv1aN/U30k1GW9CaG234Rc7824QFmvE30iQ5GxXJRwkhS2K3AclkbsDWcXjUaHgYT0M/kFlABOkhS0o/FqAZhc2eFFo7LJqozGxqzcUKgNi+Mwfc3QXaW0QZa2BtMjB5etSbUz4ogN6z9NB1uazi9amSai6xMrF1btApW6lYeUVm9163GYmu+B9iK2tBgx/De2p0OtzWcXhWW8ErqM4w4POTEezdqcmeFo48LSnmayPpSKVQmBl4dPLZaQSvaKOkaofkH2xgjoHlkteIG8KbidasptECqIWneoibdolh/N10JVN1FA7aG06tG84CyjaF5mEtEkROuFbKpbMCdhYZYhpaX/jIrpKMoWE5kaTvc1nB61Vgou+HGLlOdoVO+b7FFONRsCHdWOPq4oHaZKCWsviji13OXc8KW0Orqb54IlF21auqzH0MV8Py+1QRalcGXhxF76V/iqtbpTbMlwY67fDs53NbgqngWnfqbyLi8qchgQcd3SXdWG8clPn11Ky9d5Z6seawPKPbwheNtDadXxWPdKjS+4Fa7urX95HWriePyxAkf2GHF6H4HU79v4XC0xP8RhIMhCK6Kb+msX5BfkFfpYMa5AAAAAElFTkSuQmCC" alt="QR code for the HoldTalk GitHub repo"><b>Scan for the code</b><span>github.com/tommypurcell/HoldTalk</span></a>
 
 <script>
 const $ = id => document.getElementById(id);
