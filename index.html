@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HoldTalk: free, open-source dictation</title>
+<meta name="description" content="Hold a key, speak, let go. Free, open-source dictation for Mac and Windows that runs on your own computer.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='15' fill='%231C1C21'/><circle cx='32' cy='32' r='13' fill='%23FF453A'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090B; --raise: #111114; --raise2: #18181C; --line: rgba(255,255,255,.08); --line2: rgba(255,255,255,.14);
+    --text: #FAFAFA; --muted: #A1A1AA; --dim: #71717A; --red: #FF453A; --amber: #FFB833; --green: #32D74B;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; --serif: 'Instrument Serif', Georgia, serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font: 400 16px/1.5 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+  .wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+  em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+  /* glow behind the hero */
+  .glow { position: absolute; inset: 0 0 auto; height: 1100px; pointer-events: none; z-index: -1;
+    background: radial-gradient(600px 380px at 50% 640px, rgba(255,69,58,.16), transparent 70%),
+                radial-gradient(900px 500px at 50% -120px, rgba(255,255,255,.06), transparent 70%); }
+  .glow::after { content: ''; position: absolute; inset: 0;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(700px 500px at 50% 200px, #000 10%, transparent 75%); opacity: .45; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(9,9,11,.6); border-bottom: 1px solid transparent; transition: border-color .2s; }
+  nav.scrolled { border-bottom-color: var(--line); }
+  nav .wrap { display: flex; justify-content: space-between; align-items: center; height: 68px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+  .mark { width: 26px; height: 26px; border-radius: 7px; background: #1C1C21; box-shadow: inset 0 0 0 1px var(--line2); display: grid; place-items: center; }
+  .mark::after { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--red); box-shadow: 0 0 10px rgba(255,69,58,.6); }
+  .links { display: flex; align-items: center; gap: 28px; font-weight: 500; font-size: 14px; color: var(--muted); }
+  .links a:not(.btn):hover { color: var(--text); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 12px; font-weight: 500; font-size: 15px;
+    background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--line2); color: var(--text); transition: background .15s, transform .15s; white-space: nowrap; }
+  .btn:hover { background: rgba(255,255,255,.08); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--text); color: #09090B; box-shadow: 0 0 0 1px #fff, 0 8px 30px rgba(255,255,255,.12); font-weight: 600; }
+  .btn.primary:hover { background: #fff; }
+  .btn.sm { height: 36px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* hero */
+  .hero { position: relative; text-align: center; padding: 88px 0 0; display: flex; flex-direction: column; align-items: center; }
+  .badge { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 12px; border-radius: 999px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--line2); font-size: 13px; font-weight: 500; color: var(--muted); }
+  .badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  h1 { margin-top: 28px; font-size: clamp(48px, 8.2vw, 96px); line-height: .98; letter-spacing: -0.045em; font-weight: 700; }
+  h1 em { font-size: 1.08em; letter-spacing: -0.02em; color: #fff; }
+  .lead { margin-top: 24px; max-width: 560px; font-size: 19px; line-height: 1.55; color: var(--muted); }
+  .ctas { margin-top: 36px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .meta { margin-top: 18px; font-size: 13px; color: var(--dim); }
+
+  /* the Mac stage */
+  .stage { position: relative; margin-top: 64px; width: 100%; aspect-ratio: 16 / 9.4; border-radius: 20px; overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line2), 0 40px 120px -20px rgba(0,0,0,.8), 0 0 80px -10px rgba(255,69,58,.12);
+    background: radial-gradient(120% 90% at 15% 10%, #3b1f2b 0%, transparent 55%), radial-gradient(90% 80% at 90% 100%, #1d2547 0%, transparent 60%), linear-gradient(160deg, #1a1420, #0e1018); }
+  .menubar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,.88); background: rgba(20,20,26,.35); backdrop-filter: blur(20px); }
+  .menubar .l { display: flex; gap: 18px; } .menubar .l b { font-weight: 700; }
+  .menubar .r { display: flex; gap: 14px; align-items: center; color: rgba(255,255,255,.8); }
+  .mbicon { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85); display: grid; place-items: center; }
+  .mbicon::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.9); transition: background .2s; }
+  .stage.rec .mbicon::after { background: var(--red); }
+
+  .win { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); width: 64%; height: 64%; border-radius: 12px; background: rgba(28,28,33,.92); box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 30px 60px rgba(0,0,0,.5); backdrop-filter: blur(30px); display: flex; flex-direction: column; text-align: left; overflow: hidden; }
+  .win-bar { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .win-bar i { width: 12px; height: 12px; border-radius: 50%; }
+  .win-bar i:nth-child(1) { background: #FF5F57; } .win-bar i:nth-child(2) { background: #FEBC2E; } .win-bar i:nth-child(3) { background: #28C840; }
+  .win-bar span { flex: 1; text-align: center; margin-right: 52px; }
+  .chat { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 20px 22px; }
+  .msg { align-self: flex-start; max-width: 72%; padding: 10px 14px; border-radius: 16px; font-size: 15px; line-height: 1.45; background: #2C2C33; color: #E4E4E7; border-bottom-left-radius: 5px; }
+  .msg.me { align-self: flex-end; background: #0A84FF; color: #fff; border-radius: 16px; border-bottom-right-radius: 5px; }
+  .compose { margin: 0 16px 16px; min-height: 42px; padding: 10px 14px; border-radius: 21px; box-shadow: inset 0 0 0 1px var(--line2); font-size: 15px; color: #E4E4E7; display: flex; align-items: center; }
+  .compose .ph { color: var(--dim); }
+  .caret { display: inline-block; width: 2px; height: 18px; background: #0A84FF; margin-left: 1px; vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .pill { position: absolute; left: 50%; bottom: 7%; transform: translate(-50%, 14px) scale(.96); opacity: 0; display: inline-flex; align-items: center; gap: 12px; height: 46px; padding: 0 20px 0 16px;
+    border-radius: 999px; background: rgba(28,28,33,.96); box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 12px 40px rgba(0,0,0,.5); font-size: 14px; font-weight: 500; transition: opacity .25s, transform .3s cubic-bezier(.2,.9,.3,1.2); white-space: nowrap; }
+  .pill.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 0 rgba(255,69,58,.6); animation: pulse 1.4s infinite; }
+  .pill.busy .dot { background: var(--amber); animation: none; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(255,69,58,0); } 100% { box-shadow: 0 0 0 0 rgba(255,69,58,0); } }
+  .bars { display: flex; align-items: center; gap: 3px; height: 22px; }
+  .bars b { width: 3px; height: 4px; border-radius: 2px; background: #fff; transition: height .08s; }
+  .pill.busy .bars b { height: 4px !important; opacity: .4; }
+  .live { max-width: 260px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 400; }
+  .live:empty { display: none; }
+
+  .try { margin-top: 28px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 15px; color: var(--muted); user-select: none; }
+  .kbd { font: 500 15px var(--mono); min-width: 54px; height: 44px; padding: 0 16px; border-radius: 10px; display: inline-grid; place-items: center; color: var(--text); cursor: pointer;
+    background: linear-gradient(#26262C, #1C1C21); box-shadow: inset 0 0 0 1px var(--line2), 0 3px 0 #000, 0 4px 10px rgba(0,0,0,.4); transition: transform .08s, box-shadow .08s; touch-action: none; }
+  .kbd.down { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line2), 0 1px 0 #000; background: #2a2a31; }
+  .kbd.wide { min-width: 140px; }
+  .try small { color: var(--dim); font-size: 13px; }
+
+  /* app strip */
+  .apps { margin-top: 96px; text-align: center; }
+  .apps p { font-size: 13px; color: var(--dim); font-weight: 500; letter-spacing: .02em; }
+  .marquee { margin-top: 20px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+  .track { display: flex; gap: 48px; width: max-content; animation: scroll 40s linear infinite; }
+  .track span { font-size: 20px; font-weight: 600; color: #52525B; letter-spacing: -0.01em; }
+  @keyframes scroll { to { transform: translateX(-50%); } }
+
+  /* sections */
+  section { padding-top: 140px; }
+  .head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 48px; }
+  .kicker { font: 500 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+  h2 { font-size: clamp(34px, 4.6vw, 52px); line-height: 1.05; letter-spacing: -0.035em; font-weight: 700; max-width: 760px; }
+  h2 em { font-size: 1.08em; }
+  .head p { font-size: 18px; color: var(--muted); max-width: 560px; }
+
+  .card { position: relative; background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 rgba(255,255,255,.05); padding: 28px; overflow: hidden; }
+  .card h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+  .card p { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step .vis { height: 132px; margin: -4px -4px 22px; border-radius: 14px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .step .num { position: absolute; top: 22px; right: 24px; font: 500 12px var(--mono); color: var(--dim); }
+  .step .kbd { cursor: default; }
+  .k-hold { animation: hold 3s infinite; }
+  @keyframes hold { 0%,10% { transform: none; } 15%,75% { transform: translateY(2px); box-shadow: inset 0 0 0 1px var(--line2), 0 1px 0 #000; background:#2a2a31; } 80%,100% { transform: none; } }
+  .k-tap { animation: tap 3s infinite; } .k-tap2 { animation: tap 3s .25s infinite; }
+  @keyframes tap { 0%,8% { transform: none; } 10%,14% { transform: translateY(2px); background:#2a2a31; } 16%,100% { transform: none; } }
+  .k-esc { animation: tap 3s .6s infinite; }
+
+  /* bento */
+  .bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+  .b-priv { grid-column: span 4; } .b-off { grid-column: span 2; } .b-clean { grid-column: span 3; } .b-os { grid-column: span 3; }
+  .b-plat { grid-column: span 2; } .b-free { grid-column: span 4; }
+  .flow { margin-top: 28px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .node { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px var(--line2); font-size: 14px; font-weight: 500; }
+  .node svg { width: 16px; height: 16px; color: var(--muted); }
+  .arrow { color: var(--dim); font-size: 14px; }
+  .boundary { margin-top: 18px; padding: 14px 16px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.18); font-size: 13px; color: var(--dim); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .boundary b { color: var(--green); font-weight: 500; }
+  .cloud-x { display: flex; align-items: center; gap: 6px; text-decoration: line-through; }
+  .toggle { margin-top: 28px; display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 12px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; font-weight: 500; }
+  .sw { width: 44px; height: 26px; border-radius: 13px; background: #FF9F0A; position: relative; }
+  .sw::after { content: ''; position: absolute; right: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  .ok { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--green); }
+  .ba { margin-top: 24px; display: grid; gap: 10px; }
+  .ba div { padding: 14px 16px; border-radius: 12px; font-size: 15px; line-height: 1.5; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px var(--line); }
+  .ba label { display: block; font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+  .ba s { color: #F87171; text-decoration-thickness: 1.5px; opacity: .8; }
+  .ba .after { box-shadow: inset 0 0 0 1px rgba(50,215,75,.35); }
+  .code { margin-top: 24px; padding: 16px 18px; border-radius: 12px; background: #000; box-shadow: inset 0 0 0 1px var(--line); font: 400 13px/1.9 var(--mono); color: #D4D4D8; }
+  .code .c { color: var(--dim); }
+  .plat { margin-top: 26px; display: grid; gap: 10px; }
+  .plat div { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500; }
+  .plat .kbd { height: 34px; min-width: 0; font-size: 13px; padding: 0 12px; cursor: default; }
+  .stats { margin-top: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stats div { padding: 18px; border-radius: 14px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px var(--line); }
+  .stats strong { display: block; font-size: 36px; font-weight: 700; letter-spacing: -0.04em; }
+  .stats span { font-size: 13px; color: var(--dim); }
+
+  /* compare */
+  .compare { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  .row { display: grid; grid-template-columns: 1.4fr 1fr 1fr; align-items: center; }
+  .row > div { padding: 18px 24px; font-size: 16px; color: var(--muted); }
+  .row + .row > div { border-top: 1px solid var(--line); }
+  .row > div:nth-child(2) { background: rgba(255,69,58,.06); color: var(--text); font-weight: 500; }
+  .row.top > div { font-size: 14px; font-weight: 600; padding-top: 22px; padding-bottom: 22px; }
+  .row.top > div:nth-child(2) { display: flex; align-items: center; gap: 10px; color: var(--text); }
+  .cell { display: flex; align-items: center; gap: 10px; }
+  .yes, .no { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+  .yes { background: rgba(50,215,75,.15); color: var(--green); } .no { background: rgba(255,255,255,.06); color: var(--dim); }
+  .yes svg, .no svg { width: 12px; height: 12px; }
+
+  /* story */
+  .story { text-align: center; padding: 72px 64px; }
+  .story blockquote { font-family: var(--serif); font-size: clamp(30px, 4vw, 46px); line-height: 1.15; letter-spacing: -0.01em; max-width: 820px; margin: 0 auto; }
+  .story blockquote span { color: var(--dim); }
+  .who { margin-top: 28px; display: inline-flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #FF453A, #FF9F0A); display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 14px; }
+  .who b { color: var(--text); font-weight: 600; display: block; text-align: left; }
+
+  /* install */
+  .tabs { width: min(760px, 100%); margin: 0 auto; border-radius: 18px; background: #050506; box-shadow: inset 0 0 0 1px var(--line2), 0 30px 80px rgba(0,0,0,.5); overflow: hidden; }
+  .tabbar { display: flex; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
+  .tab { height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: none; color: var(--dim); font: 500 14px Inter, sans-serif; cursor: pointer; }
+  .tab.on { background: rgba(255,255,255,.08); color: var(--text); }
+  .copy { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: none; color: var(--muted); font: 500 13px Inter, sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .copy:hover { background: rgba(255,255,255,.06); color: var(--text); }
+  .copy svg { width: 14px; height: 14px; }
+  .pane { display: none; padding: 24px 26px; font: 400 15px/2 var(--mono); color: #D4D4D8; white-space: pre-wrap; word-break: break-word; }
+  .pane.on { display: block; }
+  .pane .p { color: var(--red); user-select: none; } .pane .c { color: var(--dim); }
+  .note { margin-top: 18px; text-align: center; font-size: 14px; color: var(--dim); }
+
+  /* final cta */
+  .final { margin-top: 140px; position: relative; text-align: center; padding: 96px 24px; border-radius: 28px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line);
+    background: radial-gradient(500px 260px at 50% 100%, rgba(255,69,58,.22), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.03), transparent); }
+  .final h2 { margin: 0 auto; }
+  .final p { margin: 16px auto 0; color: var(--muted); font-size: 18px; max-width: 480px; }
+  .final .ctas { margin-top: 32px; }
+
+  footer { margin-top: 64px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; justify-content: space-between; align-items: center; height: 84px; font-size: 14px; color: var(--dim); }
+  footer .brand { font-size: 15px; color: var(--text); }
+  footer nav, footer .fl { display: flex; gap: 24px; } footer a:hover { color: var(--text); }
+
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 860px) {
+    .links .hide { display: none; }
+    .hero { padding-top: 56px; }
+    .lead { font-size: 17px; }
+    .ctas { flex-direction: column; width: 100%; max-width: 340px; }
+    .stage { aspect-ratio: 4 / 5; border-radius: 16px; margin-top: 48px; }
+    .menubar .l span:not(:first-child), .menubar .r .hide { display: none; }
+    .win { width: 90%; top: 10%; height: 66%; }
+    .msg { max-width: 85%; font-size: 14px; }
+    .compose { font-size: 14px; }
+    .pill { bottom: 5%; height: 42px; font-size: 13px; }
+    .live { max-width: 120px; }
+    .try .kbd.wide { min-width: 110px; }
+    section { padding-top: 96px; }
+    .steps { grid-template-columns: 1fr; }
+    .bento { grid-template-columns: 1fr; }
+    .bento > * { grid-column: auto !important; }
+    .stats strong { font-size: 26px; }
+    .row { grid-template-columns: 1.2fr 1fr 1fr; }
+    .row > div { padding: 14px 10px; font-size: 13px; }
+    .cell { gap: 6px; } .yes, .no { width: 16px; height: 16px; }
+    .story { padding: 48px 24px; }
+    .pane { font-size: 12.5px; padding: 18px; }
+    .final { margin-top: 96px; padding: 64px 20px; }
+    footer .wrap { flex-direction: column; justify-content: center; gap: 10px; height: auto; padding: 28px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="mark"></span>HoldTalk</a>
+    <div class="links">
+      <a class="hide" href="#how">How it works</a>
+      <a class="hide" href="#features">Features</a>
+      <a class="hide" href="#install">Install</a>
+      <a class="btn sm" href="https://github.com/tommypurcell/HoldTalk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>Star on GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<div style="position:relative">
+<div class="glow"></div>
+<div class="wrap">
+  <header class="hero">
+    <span class="badge"><i></i>Free and open source · runs on your Mac</span>
+    <h1>Hold a key. Speak.<br><em>Let go.</em></h1>
+    <p class="lead">Dictation that types wherever your cursor is. No account, no subscription, and your voice never leaves your computer.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/tommypurcell/HoldTalk">Get HoldTalk free<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="#install">Install in 2 minutes</a>
+    </div>
+    <p class="meta">macOS 13+ · Windows 10+ · MIT license</p>
+
+    <div class="stage" id="stage">
+      <div class="menubar">
+        <div class="l"><span><b>Messages</b></span><span>File</span><span>Edit</span><span>View</span></div>
+        <div class="r"><span class="mbicon" title="HoldTalk"></span><span class="hide">Wed 8:41 PM</span></div>
+      </div>
+      <div class="win">
+        <div class="win-bar"><i></i><i></i><i></i><span>Maya</span></div>
+        <div class="chat">
+          <div class="msg">are you coming to the AI showcase tonight?</div>
+          <div class="msg">what are you demoing 👀</div>
+          <div class="msg me" id="sent" style="display:none"></div>
+        </div>
+        <div class="compose" id="compose"><span class="ph">iMessage</span></div>
+      </div>
+      <div class="pill" id="pill"><span class="dot"></span><span id="pillText">Listening</span><span class="bars" id="bars"></span><span class="live" id="live"></span></div>
+    </div>
+
+    <div class="try">
+      <span>Try it here: hold</span>
+      <span class="kbd wide" id="space">space</span>
+      <small id="tryHint">and talk</small>
+    </div>
+  </header>
+
+  <div class="apps reveal">
+    <p>Types into any app with a text cursor</p>
+    <div class="marquee"><div class="track" id="track"></div></div>
+  </div>
+
+  <section id="how">
+    <div class="head reveal">
+      <span class="kicker">How it works</span>
+      <h2>Three keys. That’s <em>the whole app.</em></h2>
+    </div>
+    <div class="steps">
+      <div class="card step reveal"><span class="num">01</span>
+        <div class="vis"><span class="kbd k-hold">fn</span></div>
+        <h3>Hold to talk</h3><p>Hold fn and speak. Let go, and the text is pasted at your cursor.</p></div>
+      <div class="card step reveal"><span class="num">02</span>
+        <div class="vis"><span class="kbd k-tap">fn</span><span class="kbd k-tap2">fn</span></div>
+        <h3>Double-tap for hands-free</h3><p>Talk as long as you like. Tap fn once more to stop and paste.</p></div>
+      <div class="card step reveal"><span class="num">03</span>
+        <div class="vis"><span class="kbd k-esc">esc</span></div>
+        <h3>Cancel anytime</h3><p>Esc throws it away. Press fn within 5 seconds to undo.</p></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="head reveal">
+      <span class="kicker">Features</span>
+      <h2>Small app. <em>No catch.</em></h2>
+      <p>Everything you’d pay a subscription for, running on hardware you already own.</p>
+    </div>
+    <div class="bento">
+      <div class="card b-priv reveal">
+        <h3>Your voice stays on your Mac</h3>
+        <p>Speech is turned into text by whisper.cpp, right on your computer. No telemetry, no accounts, and audio is deleted as soon as it’s transcribed.</p>
+        <div class="flow">
+          <span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Your mic</span>
+          <span class="arrow">→</span>
+          <span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>whisper.cpp</span>
+          <span class="arrow">→</span>
+          <span class="node"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v16M8 4h8M8 20h8"/></svg>Your cursor</span>
+        </div>
+        <div class="boundary"><span>Everything above happens on <b>this computer</b></span><span class="cloud-x">Cloud servers</span></div>
+      </div>
+      <div class="card b-off reveal">
+        <h3>Works offline</h3>
+        <p>On a plane, in a café with bad Wi-Fi, anywhere.</p>
+        <div class="toggle"><span>✈︎ Airplane mode</span><span class="sw"></span></div>
+        <div class="ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Dictation still works</div>
+      </div>
+      <div class="card b-clean reveal">
+        <h3>Optional AI cleanup</h3>
+        <p>Add a Groq, Anthropic or OpenAI key to remove filler words and fix punctuation.</p>
+        <div class="ba">
+          <div><label>You said</label>so <s>um</s> I think we should <s>uh like</s> ship it on friday</div>
+          <div class="after"><label>HoldTalk typed</label>I think we should ship it on Friday.</div>
+        </div>
+      </div>
+      <div class="card b-os reveal">
+        <h3>Open source, MIT licensed</h3>
+        <p>Read every line. Fork it, change the hotkey, make it yours.</p>
+        <div class="code"><span class="c">// Sources/HoldTalkKit</span><br>DictationMachine.swift <span class="c">· hold, tap, esc</span><br>Transcription.swift <span class="c">· whisper.cpp</span><br>TextInserter.swift <span class="c">· paste at cursor</span></div>
+      </div>
+      <div class="card b-plat reveal">
+        <h3>Mac and Windows</h3>
+        <p>A native Swift menu bar app, and a Rust build for Windows.</p>
+        <div class="plat"><div>macOS 13+<span class="kbd">fn</span></div><div>Windows 10, 11<span class="kbd">right ctrl</span></div></div>
+      </div>
+      <div class="card b-free reveal">
+        <h3>Free. Actually free.</h3>
+        <p>No trial, no word limits, no “Pro” plan.</p>
+        <div class="stats"><div><strong>$0</strong><span>forever</span></div><div><strong>0</strong><span>accounts</span></div><div><strong>0</strong><span>trackers</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head reveal">
+      <span class="kicker">Compare</span>
+      <h2>Like Wispr Flow, <em>but free.</em></h2>
+      <p>Same hold-to-talk idea. Built to run on your own machine.</p>
+    </div>
+    <div class="compare reveal" id="compare"></div>
+  </section>
+
+  <section>
+    <div class="card story reveal">
+      <span class="kicker">Built with AI</span>
+      <blockquote style="margin-top:24px">“I was paying for Wispr Flow every month. <span>So I pasted one prompt into Claude Code and built my own.”</span></blockquote>
+      <div class="who"><span class="avatar">T</span><span><b>Tommy Purcell</b>Maker of HoldTalk · Bali</span></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="head reveal">
+      <span class="kicker">Install</span>
+      <h2>Up and running <em>in two minutes.</em></h2>
+    </div>
+    <div class="tabs reveal">
+      <div class="tabbar">
+        <button class="tab on" data-t="mac">macOS</button>
+        <button class="tab" data-t="win">Windows</button>
+        <button class="copy" id="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg><span>Copy</span></button>
+      </div>
+<div class="pane on" id="mac"><span class="p">$ </span>git clone https://github.com/tommypurcell/HoldTalk
+<span class="p">$ </span>cd HoldTalk && brew install whisper-cpp
+<span class="p">$ </span>scripts/download-model.sh
+<span class="p">$ </span>scripts/build-app.sh --install
+<span class="p">$ </span>open ~/Applications/HoldTalk.app</div>
+<div class="pane" id="win"><span class="c"># 1. Download HoldTalk_x64-setup.exe from GitHub Releases</span>
+<span class="c"># 2. Run it (More info → Run anyway: not signed yet)</span>
+<span class="c"># 3. Wait for the pill to say it's ready</span>
+<span class="c"># 4. Hold Right Ctrl, speak, let go</span></div>
+    </div>
+    <p class="note reveal">Then allow Microphone, Input Monitoring and Accessibility in System Settings.</p>
+  </section>
+
+  <div class="final reveal">
+    <h2>Stop paying to <em>talk to your computer.</em></h2>
+    <p>HoldTalk is free, private and open source. Star it, fork it, use it every day.</p>
+    <div class="ctas">
+      <a class="btn primary" href="https://github.com/tommypurcell/HoldTalk">Get HoldTalk free</a>
+      <a class="btn" href="https://github.com/tommypurcell/HoldTalk/blob/main/docs/guide.md">Read the guide</a>
+    </div>
+  </div>
+</div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><span class="mark"></span>HoldTalk</span>
+    <div class="fl"><a href="https://github.com/tommypurcell/HoldTalk">GitHub</a><a href="https://github.com/tommypurcell/HoldTalk/blob/main/docs/guide.md">Guide</a><a href="https://github.com/tommypurcell/HoldTalk/blob/main/LICENSE">MIT license</a></div>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const check = '<span class="yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></span>';
+const cross = '<span class="no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>';
+
+// compare table
+const rows = [['Price', [1, '$0'], [0, 'Subscription']], ['Runs on your computer', [1, 'Yes'], [0, 'Cloud']],
+  ['Works offline', [1, 'Yes'], [0, 'No']], ['Account', [1, 'None'], [0, 'Required']], ['Source code', [1, 'Open (MIT)'], [0, 'Closed']]];
+$('compare').innerHTML = '<div class="row top"><div></div><div><span class="mark"></span>HoldTalk</div><div>Wispr Flow</div></div>' +
+  rows.map(([k, a, b]) => `<div class="row"><div>${k}</div><div class="cell">${check}${a[1]}</div><div class="cell">${cross}${b[1]}</div></div>`).join('');
+
+// app strip
+const apps = ['Slack', 'Gmail', 'Notion', 'VS Code', 'Cursor', 'Messages', 'ChatGPT', 'Claude', 'Google Docs', 'Linear', 'Figma', 'Terminal', 'WhatsApp', 'Obsidian'];
+$('track').innerHTML = [...apps, ...apps].map(a => `<span>${a}</span>`).join('');
+
+// nav border + reveal on scroll
+addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 8), { passive: true });
+const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// install tabs + copy
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab, .pane').forEach(x => x.classList.remove('on'));
+  t.classList.add('on'); $(t.dataset.t).classList.add('on');
+});
+$('copy').onclick = () => {
+  const pane = document.querySelector('.pane.on');
+  const text = pane.innerText.split('\n').map(l => l.replace(/^\$ /, '')).join('\n');
+  navigator.clipboard?.writeText(text); $('copy').querySelector('span').textContent = 'Copied';
+  setTimeout(() => $('copy').querySelector('span').textContent = 'Copy', 1500);
+};
+
+// ---- hero demo: the real HoldTalk flow, in the browser ----
+const stage = $('stage'), pill = $('pill'), pillText = $('pillText'), live = $('live'), compose = $('compose'), sent = $('sent'), space = $('space');
+const bars = Array.from({ length: 14 }, () => $('bars').appendChild(document.createElement('b')));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let state = 'idle', fake = 0, rec = null, finalText = '', mic = null, analyser = null, userTried = false;
+
+function setBars(level) { bars.forEach((b, i) => b.style.height = Math.max(4, Math.min(22, 4 + level * 22 * (0.5 + Math.abs(Math.sin(Date.now() / 120 + i * 1.3))))) + 'px'); }
+function animate() {
+  if (state !== 'listening') return;
+  let level = 0.35 + 0.35 * Math.random();
+  if (analyser) { const d = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(d); let s = 0; for (const v of d) s += ((v - 128) / 128) ** 2; level = Math.min(1, Math.sqrt(s / d.length) * 6); }
+  setBars(level); requestAnimationFrame(animate);
+}
+function typeInto(text) { compose.innerHTML = ''; compose.append(text); const c = document.createElement('span'); c.className = 'caret'; compose.append(c); }
+function startListening() {
+  state = 'listening'; stage.classList.add('rec'); space.classList.add('down');
+  pill.classList.remove('busy'); pill.classList.add('on'); pillText.textContent = 'Listening'; live.textContent = '';
+  compose.innerHTML = '<span class="ph">iMessage</span>'; sent.style.display = 'none'; animate();
+}
+async function finish(text) {
+  state = 'busy'; space.classList.remove('down'); pill.classList.add('busy'); pillText.textContent = 'Transcribing'; live.textContent = '';
+  await wait(500);
+  pill.classList.remove('on'); stage.classList.remove('rec'); typeInto(text || 'Didn’t catch that. Hold space and try again.');
+  await wait(1600);
+  if (text) { sent.textContent = text; sent.style.display = ''; compose.innerHTML = '<span class="ph">iMessage</span>'; }
+  state = 'idle';
+}
+
+// scripted loop until someone tries it themselves
+async function autoplay() {
+  const line = 'Demoing HoldTalk! Free dictation I built with Claude Code. It runs fully on my laptop 🎤';
+  while (!userTried) {
+    await wait(1400); if (userTried) break;
+    startListening(); await wait(2800); if (userTried) break;
+    await finish(line); await wait(3200);
+  }
+}
+
+// live mode: hold space (or press the key) and talk
+async function down(e) {
+  if (state !== 'idle' && !(state === 'listening' && !userTried)) return;
+  userTried = true; finalText = '';
+  if (!SR) { $('tryHint').textContent = 'live demo needs Chrome or Safari'; startListening(); return; }
+  startListening();
+  try {
+    if (!mic) { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); const ac = new AudioContext(); analyser = ac.createAnalyser(); analyser.fftSize = 512; ac.createMediaStreamSource(mic).connect(analyser); }
+  } catch { analyser = null; }
+  rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = navigator.language || 'en-US';
+  rec.onresult = ev => { let interim = ''; finalText = ''; for (const r of ev.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript)); live.textContent = (finalText + interim).trim().split(' ').slice(-4).join(' '); };
+  rec.onerror = () => {};
+  rec.onend = () => { if (state === 'listening' || state === 'stopping') finish(finalText.trim().replace(/^./, c => c.toUpperCase())); };
+  rec.start();
+}
+function up() {
+  if (state !== 'listening' || !userTried) return;
+  if (!SR) { finish('Hold a key. Speak. Let go.'); return; }
+  state = 'stopping'; space.classList.remove('down'); rec && rec.stop();
+}
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && e.target === document.body) { e.preventDefault(); down(); } });
+addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); up(); } });
+space.addEventListener('pointerdown', e => { e.preventDefault(); down(); });
+addEventListener('pointerup', up);
+
+if (matchMedia('(pointer: coarse)').matches) { space.textContent = 'press & hold'; $('tryHint').textContent = 'and talk'; }
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) autoplay();
+else { typeInto(''); sent.textContent = 'Demoing HoldTalk! Free dictation I built with Claude Code.'; sent.style.display = ''; }
+</script>
+</body>
+</html>
